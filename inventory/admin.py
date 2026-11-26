@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm
-from .models import User, Asset, Employee, Assignment, Verification, VerificationItem, Maintenance, Activity, CompanySettings
+from .models import User, Asset, Employee, Department, Assignment, Verification, VerificationItem, Maintenance, Activity, CompanySettings
 
 class EmailUserCreationForm(BaseUserCreationForm):
     class Meta:
@@ -16,4 +16,4 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = ((None, {"classes": ("wide",), "fields": ("email", "first_name", "last_name", "role", "password1", "password2")} ),)
     search_fields = ("email", "first_name", "last_name"); filter_horizontal = ("groups", "user_permissions")
 
-for model in [Asset, Employee, Assignment, Verification, VerificationItem, Maintenance, Activity, CompanySettings]: admin.site.register(model)
+for model in [Asset, Employee, Department, Assignment, Verification, VerificationItem, Maintenance, Activity, CompanySettings]: admin.site.register(model)

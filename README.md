@@ -26,7 +26,7 @@ Open http://127.0.0.1:8000 and sign in with the superuser email and password. Ad
 
 - Email and password authentication, logout, password changes, and administrator, staff member, and read-only standard user roles. Administrators can create staff accounts and change roles from Django Admin → Users.
 - Live dashboard metrics, category and department distribution, recent asset and activity lists, and expiring warranty reminders.
-- Asset and employee creation and editing; searchable/filterable/sortable asset register with pagination.
+- Asset and employee creation and editing; department management with employee department assignment and department filter tabs; searchable/filterable/sortable asset register with pagination.
 - Availability-checked assignment, return history, printable handover receipts, QR code download, and asset details.
 - Department scoped physical verification rounds with pending, verified, not found, damaged, and location mismatch outcomes.
 - Repair history and status tracking.

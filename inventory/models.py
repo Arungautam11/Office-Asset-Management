@@ -38,13 +38,19 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
     def __str__(self): return self.email
 
+class Department(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta: ordering = ["name"]
+    def __str__(self): return self.name
+
 class Employee(models.Model):
     employee_id = models.CharField(max_length=24, unique=True, blank=True)
     name = models.CharField(max_length=120)
     email = models.EmailField(unique=True)
     contact_number = models.CharField(max_length=30, blank=True)
     designation = models.CharField(max_length=100, blank=True)
-    department = models.CharField(max_length=100)
+    department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="employees")
     location = models.CharField(max_length=100, blank=True)
     employment_status = models.CharField(max_length=20, choices=[("active","Active"),("inactive","Inactive")], default="active")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -58,11 +64,16 @@ class Asset(models.Model):
     CONDITIONS = [(x,x) for x in ["New", "Good", "Fair", "Damaged"]]
     STATUSES = [(x,x) for x in ["Available", "Assigned", "Damaged", "Under Maintenance", "Retired"]]
     asset_id = models.CharField(max_length=24, unique=True, blank=True)
-    name = models.CharField(max_length=150)
+    name = models.CharField(max_length=150, verbose_name="Device Name")
     category = models.CharField(max_length=40, choices=CATEGORIES)
     brand = models.CharField(max_length=80, blank=True)
     model = models.CharField(max_length=100, blank=True)
     serial_number = models.CharField(max_length=100, blank=True, db_index=True)
+    service_tag = models.CharField(max_length=100, blank=True, verbose_name="Service Tag")
+    processor = models.CharField(max_length=150, blank=True, verbose_name="Processor")
+    ram = models.CharField(max_length=80, blank=True, verbose_name="RAM")
+    operating_system = models.CharField(max_length=120, blank=True, verbose_name="Operating System")
+    installed_software = models.TextField(blank=True, verbose_name="Installed Software")
     purchase_date = models.DateField(null=True, blank=True)
     purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     vendor = models.CharField(max_length=120, blank=True)

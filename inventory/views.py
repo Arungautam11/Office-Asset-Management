@@ -3,7 +3,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.core.paginator import Paginator
@@ -11,8 +11,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from .forms import AssetForm, EmployeeForm, AssignmentForm, VerificationForm, VerificationItemForm, MaintenanceForm
-from .models import Asset, Employee, Assignment, Verification, VerificationItem, Maintenance, Activity
+from .forms import AssetForm, EmployeeForm, DepartmentForm, AssignmentForm, VerificationForm, VerificationItemForm, MaintenanceForm
+from .models import Asset, Employee, Department, Assignment, Verification, VerificationItem, Maintenance, Activity
 from functools import wraps
 
 
@@ -39,7 +39,7 @@ def dashboard(request):
     context = {"total_assets": Asset.objects.count(), "assigned": Asset.objects.filter(status="Assigned").count(),
         "available": Asset.objects.filter(status="Available").count(), "damaged": Asset.objects.filter(status="Damaged").count(),
         "maintenance_count": Asset.objects.filter(status="Under Maintenance").count(), "employees": Employee.objects.filter(employment_status="active").count(),
-        "department_data": Employee.objects.annotate(asset_count=Count("assignments", filter=Q(assignments__is_active=True))).values("department", "asset_count").order_by("department"),
+        "department_data": Employee.objects.values(department_name=F("department__name")).annotate(asset_count=Count("assignments", filter=Q(assignments__is_active=True))).order_by("department_name"),
         "category_data": Asset.objects.values("category").annotate(count=Count("id")).order_by("category"),
         "recent_assets": Asset.objects.order_by("-created_at")[:6], "activities": Activity.objects.select_related("actor")[:8],
         "expiring": Asset.objects.filter(warranty_expiry__range=(today, date(today.year+1, today.month, min(today.day, 28)))).order_by("warranty_expiry")[:5],
@@ -93,9 +93,35 @@ def asset_delete(request, pk):
 
 @login_required
 def employee_list(request):
-    qs = Employee.objects.all(); q = request.GET.get("q", "")
-    if q: qs = qs.filter(Q(name__icontains=q)|Q(employee_id__icontains=q)|Q(department__icontains=q)|Q(email__icontains=q))
-    return render(request, "inventory/employee_list.html", {"employees": qs, "query": q})
+    qs = Employee.objects.select_related("department").all(); q = request.GET.get("q", "").strip(); selected_department = request.GET.get("department", "")
+    selected_department_id = int(selected_department) if selected_department.isdigit() else None
+    if q: qs = qs.filter(Q(name__icontains=q)|Q(employee_id__icontains=q)|Q(department__name__icontains=q)|Q(email__icontains=q))
+    if selected_department_id: qs = qs.filter(department_id=selected_department_id)
+    departments = Department.objects.annotate(employee_count=Count("employees")).order_by("name")
+    return render(request, "inventory/employee_list.html", {"employees": qs, "query": q, "departments": departments, "selected_department_id": selected_department_id, "total_employee_count": Employee.objects.count()})
+
+@staff_required
+def department_list(request):
+    form = DepartmentForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        department = form.save(); log(request, "Department added", department.name); messages.success(request, f"{department.name} department added."); return redirect("department_list")
+    departments = Department.objects.annotate(employee_count=Count("employees"))
+    return render(request, "inventory/department_list.html", {"form": form, "departments": departments})
+
+@staff_required
+def department_edit(request, pk):
+    department = get_object_or_404(Department, pk=pk); form = DepartmentForm(request.POST or None, instance=department)
+    if form.is_valid():
+        form.save(); messages.success(request, "Department updated."); return redirect("department_list")
+    return render(request, "inventory/form.html", {"form": form, "title": "Edit department"})
+
+@staff_required
+@require_POST
+def department_delete(request, pk):
+    department = get_object_or_404(Department, pk=pk)
+    if department.employees.exists(): messages.error(request, "This department still has employees assigned to it.")
+    else: department.delete(); messages.success(request, "Department deleted.")
+    return redirect("department_list")
 
 @staff_required
 def employee_create(request):
@@ -149,14 +175,23 @@ def return_asset(request, pk):
 def receipt(request, pk): return render(request,"inventory/receipt.html",{"assignment":get_object_or_404(Assignment.objects.select_related("asset","employee"),pk=pk)})
 
 @login_required
-def verification_list(request): return render(request,"inventory/verification_list.html",{"verifications":Verification.objects.prefetch_related("items")})
+def verification_list(request):
+    verifications = Verification.objects.annotate(
+        total_assets=Count("items"),
+        pending_count=Count("items", filter=Q(items__status="pending")),
+        verified_count=Count("items", filter=Q(items__status="verified")),
+        not_found_count=Count("items", filter=Q(items__status="not_found")),
+        damaged_count=Count("items", filter=Q(items__status="damaged")),
+        location_mismatch_count=Count("items", filter=Q(items__status="location_mismatch")),
+    ).order_by("-verification_date", "-created_at")
+    return render(request, "inventory/verification_list.html", {"verifications": verifications})
 
 @staff_required
 def verification_create(request):
     form=VerificationForm(request.POST or None)
     if form.is_valid():
         v=form.save(commit=False); v.created_by=request.user; v.save(); assets=Asset.objects.all()
-        if v.department: assets=assets.filter(assignments__is_active=True,assignments__employee__department=v.department).distinct()
+        if v.department: assets=assets.filter(assignments__is_active=True,assignments__employee__department__name=v.department).distinct()
         for a in assets: VerificationItem.objects.get_or_create(verification=v,asset=a)
         log(request,"Verification started",v.title); return redirect("verification_detail",pk=v.pk)
     return render(request,"inventory/form.html",{"form":form,"title":"New verification"})
@@ -215,7 +250,7 @@ def reports(request):
 @login_required
 def global_search(request):
     q=request.GET.get("q","").strip()
-    return redirect("asset_list") if not q else render(request,"inventory/search.html",{"query":q,"assets":Asset.objects.filter(Q(asset_id__icontains=q)|Q(name__icontains=q)|Q(serial_number__icontains=q)),"employees":Employee.objects.filter(Q(name__icontains=q)|Q(employee_id__icontains=q)|Q(email__icontains=q))})
+    return redirect("asset_list") if not q else render(request,"inventory/search.html",{"query":q,"assets":Asset.objects.filter(Q(asset_id__icontains=q)|Q(name__icontains=q)|Q(serial_number__icontains=q)),"employees":Employee.objects.filter(Q(name__icontains=q)|Q(employee_id__icontains=q)|Q(email__icontains=q)|Q(department__name__icontains=q))})
 
 @login_required
 @require_POST

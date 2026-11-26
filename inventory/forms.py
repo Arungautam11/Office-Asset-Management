@@ -1,5 +1,5 @@
 from django import forms
-from .models import Asset, Employee, Assignment, Verification, VerificationItem, Maintenance
+from .models import Asset, Employee, Assignment, Verification, VerificationItem, Maintenance, Department
 
 class StyledModelForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
@@ -17,12 +17,18 @@ class AssetForm(StyledModelForm):
         widgets = {"purchase_date": forms.DateInput(), "warranty_expiry": forms.DateInput(), "description": forms.Textarea(attrs={"rows": 3})}
 class EmployeeForm(StyledModelForm):
     class Meta: model = Employee; exclude = ["employee_id", "created_at"]
+class DepartmentForm(StyledModelForm):
+    class Meta: model = Department; fields = ["name"]
 class AssignmentForm(StyledModelForm):
     class Meta: model = Assignment; fields = ["asset", "employee", "assigned_at", "handover_remarks"]; widgets = {"assigned_at": forms.DateInput()}
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs); self.fields["asset"].queryset = Asset.objects.filter(status="Available")
 class VerificationForm(StyledModelForm):
+    department = forms.ChoiceField(required=False, choices=(), label="Department")
     class Meta: model = Verification; fields = ["title", "department", "verification_date"]; widgets = {"verification_date": forms.DateInput()}
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["department"].choices = [("", "All departments")] + [(name, name) for name in Department.objects.values_list("name", flat=True)]
 class MaintenanceForm(StyledModelForm):
     class Meta:
         model = Maintenance; exclude = ["created_by", "created_at"]

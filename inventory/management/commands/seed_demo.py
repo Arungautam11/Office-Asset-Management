@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 from django.core.management.base import BaseCommand
-from inventory.models import Asset, Employee
+from inventory.models import Asset, Department, Employee
 
 class Command(BaseCommand):
     help = "Create a small demo inventory if the database is empty."
@@ -8,11 +8,13 @@ class Command(BaseCommand):
         if Asset.objects.exists():
             self.stdout.write(self.style.WARNING("Assets already exist; no demo data added.")); return
         people = [
-            Employee(name="Aarav Mehta", email="aarav@example.com", designation="Designer", department="Design", location="Mumbai"),
-            Employee(name="Mira Shah", email="mira@example.com", designation="Engineer", department="Engineering", location="Mumbai"),
-            Employee(name="Kabir Rao", email="kabir@example.com", designation="Analyst", department="Finance", location="Pune"),
+            ("Aarav Mehta", "aarav@example.com", "Designer", "Design", "Mumbai"),
+            ("Mira Shah", "mira@example.com", "Engineer", "Engineering", "Mumbai"),
+            ("Kabir Rao", "kabir@example.com", "Analyst", "Finance", "Pune"),
         ]
-        Employee.objects.bulk_create(people)
+        for name, email, designation, department_name, location in people:
+            department, _ = Department.objects.get_or_create(name=department_name)
+            Employee.objects.create(name=name, email=email, designation=designation, department=department, location=location)
         rows = [
             ("MacBook Pro 14", "Laptop", "Apple", "M3 Pro", "AST-DEMO001", "Assigned", "Good", "Mumbai HQ"),
             ("ThinkPad X1", "Laptop", "Lenovo", "Carbon Gen 11", "AST-DEMO002", "Available", "Good", "Mumbai HQ"),
