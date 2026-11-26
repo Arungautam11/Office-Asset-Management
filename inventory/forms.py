@@ -15,6 +15,11 @@ class AssetForm(StyledModelForm):
         model = Asset
         exclude = ["asset_id", "created_at", "updated_at"]
         widgets = {"purchase_date": forms.DateInput(), "warranty_expiry": forms.DateInput(), "description": forms.Textarea(attrs={"rows": 3})}
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.assignments.filter(is_active=True).exists():
+            self.fields["status"].disabled = True
+            self.fields["status"].help_text = "This asset is assigned. Return it from Assignments before changing its status."
 class EmployeeForm(StyledModelForm):
     class Meta: model = Employee; exclude = ["employee_id", "created_at"]
 class DepartmentForm(StyledModelForm):
@@ -24,11 +29,7 @@ class AssignmentForm(StyledModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs); self.fields["asset"].queryset = Asset.objects.filter(status="Available")
 class VerificationForm(StyledModelForm):
-    department = forms.ChoiceField(required=False, choices=(), label="Department")
     class Meta: model = Verification; fields = ["title", "department", "verification_date"]; widgets = {"verification_date": forms.DateInput()}
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["department"].choices = [("", "All departments")] + [(name, name) for name in Department.objects.values_list("name", flat=True)]
 class MaintenanceForm(StyledModelForm):
     class Meta:
         model = Maintenance; exclude = ["created_by", "created_at"]

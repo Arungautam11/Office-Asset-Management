@@ -109,7 +109,7 @@ class Assignment(models.Model):
 class Verification(models.Model):
     STATUS = [("pending","Pending"),("verified","Verified"),("not_found","Not Found"),("damaged","Damaged"),("location_mismatch","Location Mismatch")]
     title = models.CharField(max_length=150)
-    department = models.CharField(max_length=100, blank=True)
+    department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.PROTECT, related_name="verifications")
     verification_date = models.DateField(default=timezone.localdate)
     created_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)

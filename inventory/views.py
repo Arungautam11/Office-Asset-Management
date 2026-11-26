@@ -169,7 +169,7 @@ def assignment_create(request):
 @require_POST
 def return_asset(request, pk):
     assignment=get_object_or_404(Assignment,pk=pk,is_active=True); assignment.is_active=False; assignment.returned_at=timezone.localdate(); assignment.return_remarks=request.POST.get("remarks",""); assignment.save()
-    assignment.asset.status="Available"; assignment.asset.save(update_fields=["status"]); log(request,"Asset returned",f"{assignment.asset.asset_id} ← {assignment.employee.name}"); messages.success(request,"Asset returned."); return redirect("assignment_list")
+    assignment.asset.status="Available"; assignment.asset.save(update_fields=["status"]); log(request,"Asset returned",f"{assignment.asset.asset_id} ← {assignment.employee.name}"); messages.success(request,"Asset returned and is now available."); return redirect("assignment_list")
 
 @login_required
 def receipt(request, pk): return render(request,"inventory/receipt.html",{"assignment":get_object_or_404(Assignment.objects.select_related("asset","employee"),pk=pk)})
@@ -191,7 +191,7 @@ def verification_create(request):
     form=VerificationForm(request.POST or None)
     if form.is_valid():
         v=form.save(commit=False); v.created_by=request.user; v.save(); assets=Asset.objects.all()
-        if v.department: assets=assets.filter(assignments__is_active=True,assignments__employee__department__name=v.department).distinct()
+        if v.department_id: assets=assets.filter(assignments__is_active=True,assignments__employee__department=v.department).distinct()
         for a in assets: VerificationItem.objects.get_or_create(verification=v,asset=a)
         log(request,"Verification started",v.title); return redirect("verification_detail",pk=v.pk)
     return render(request,"inventory/form.html",{"form":form,"title":"New verification"})
@@ -241,10 +241,19 @@ def reports(request):
         from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
         from reportlab.lib.styles import getSampleStyleSheet
         response=HttpResponse(content_type="application/pdf"); response["Content-Disposition"]=f"attachment; filename={kind}-assets.pdf"
-        doc=SimpleDocTemplate(response,pagesize=landscape(A4)); rows=[["Asset ID","Name","Category","Brand / model","Serial","Status","Location","Warranty"]]
+        doc=SimpleDocTemplate(response,pagesize=landscape(A4),title=f"Office Assets · {kind.title()} report",author="Office Assets"); rows=[["Asset ID","Name","Category","Brand / model","Serial","Status","Location","Warranty"]]
         for a in qs: rows.append([a.asset_id,a.name,a.category,f"{a.brand} {a.model}",a.serial_number,a.status,a.location,str(a.warranty_expiry or "")])
         table=Table(rows,repeatRows=1); table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#4263eb")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("GRID",(0,0),(-1,-1),.3,colors.HexColor("#d8deea")),("FONTSIZE",(0,0),(-1,-1),8),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#f5f7fb")])]))
-        doc.build([Paragraph(f"Office Assets · {kind.title()} report",getSampleStyleSheet()["Title"]),Spacer(1,12),table]); return response
+        def draw_footer(canvas, document):
+            canvas.saveState()
+            canvas.setStrokeColor(colors.HexColor("#d8deea"))
+            canvas.setLineWidth(.5)
+            canvas.line(36, 34, landscape(A4)[0] - 36, 34)
+            canvas.setFont("Helvetica", 8)
+            canvas.setFillColor(colors.HexColor("#778397"))
+            canvas.drawCentredString(landscape(A4)[0] / 2, 20, "Designed & Developed by Arun Gautam")
+            canvas.restoreState()
+        doc.build([Paragraph(f"Office Assets · {kind.title()} report",getSampleStyleSheet()["Title"]),Spacer(1,12),table],onFirstPage=draw_footer,onLaterPages=draw_footer); return response
     return render(request,"inventory/reports.html",{"assets":qs,"kind":kind})
 
 @login_required
