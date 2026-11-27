@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .forms import AssetForm, EmployeeForm, DepartmentForm, AssignmentForm, VerificationForm, VerificationItemForm, MaintenanceForm
 from .models import Asset, Employee, Department, Assignment, Verification, VerificationItem, Maintenance, Activity
+from .csv_imports import import_assets, import_employees
 from functools import wraps
 
 
@@ -77,6 +78,25 @@ def asset_create(request):
     return render(request, "inventory/form.html", {"form": form, "title": "Add asset"})
 
 @staff_required
+def asset_import(request):
+    errors = []
+    if request.method == "POST":
+        upload = request.FILES.get("csv_file")
+        if not upload:
+            errors = ["Choose a CSV file to upload."]
+        else:
+            try:
+                count, errors = import_assets(upload)
+            except ValueError as exc:
+                count, errors = 0, [str(exc)]
+            if count:
+                log(request, "Assets imported", f"{count} assets added from CSV")
+                messages.success(request, f"{count} assets imported successfully.")
+                return redirect("asset_list")
+    return render(request, "inventory/csv_import.html", {"title": "Import assets", "kind": "assets", "errors": errors,
+        "required_columns": "name, category", "optional_columns": "asset_id, brand, model, serial_number, service_tag, processor, ram, operating_system, installed_software, purchase_date, purchase_cost, vendor, invoice_number, warranty_expiry, condition, status, location, description"})
+
+@staff_required
 def asset_edit(request, pk):
     asset = get_object_or_404(Asset, pk=pk); form = AssetForm(request.POST or None, request.FILES or None, instance=asset)
     if form.is_valid(): form.save(); log(request, "Asset updated", f"{asset.asset_id} · {asset.name}"); messages.success(request, "Asset updated."); return redirect("asset_detail", pk=pk)
@@ -129,6 +149,25 @@ def employee_create(request):
     if form.is_valid():
         e=form.save(); log(request,"Employee added",f"{e.name} · {e.employee_id}"); messages.success(request,"Employee created."); return redirect("employee_list")
     return render(request,"inventory/form.html",{"form":form,"title":"Add employee"})
+
+@staff_required
+def employee_import(request):
+    errors = []
+    if request.method == "POST":
+        upload = request.FILES.get("csv_file")
+        if not upload:
+            errors = ["Choose a CSV file to upload."]
+        else:
+            try:
+                count, errors = import_employees(upload)
+            except ValueError as exc:
+                count, errors = 0, [str(exc)]
+            if count:
+                log(request, "Employees imported", f"{count} employees added from CSV")
+                messages.success(request, f"{count} employees imported successfully.")
+                return redirect("employee_list")
+    return render(request, "inventory/csv_import.html", {"title": "Import employees", "kind": "employees", "errors": errors,
+        "required_columns": "name, email, department", "optional_columns": "employee_id, contact_number, designation, location, employment_status"})
 
 @staff_required
 def employee_edit(request, pk):

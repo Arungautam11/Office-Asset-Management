@@ -1,0 +1,20 @@
+asset_id,name,category,brand,model,serial_number,service_tag,processor,ram,operating_system,installed_software,purchase_date,purchase_cost,vendor,invoice_number,warranty_expiry,condition,status,location,description
+asset-001,meta computer1,Desktop,dell,optiflex-3070,,ASDF34DF2,I7,10,Window 11 pro,wps 11,,,,,,New,Available,Second Floor 2,NA
+asset-004,meta computer2,Desktop,dell,optiflex-3071,,ASDF34DF3,I7,11,Window 11 pro,wps 12,,,,,,New,Available,Second Floor 3,NA
+asset-005,meta computer3,Desktop,dell,optiflex-3072,,ASDF34DF4,I7,12,Window 11 pro,wps 13,,,,,,New,Available,Second Floor 4,NA
+asset-006,meta computer4,Desktop,dell,optiflex-3073,,ASDF34DF5,I7,13,Window 11 pro,wps 14,,,,,,New,Available,Second Floor 5,NA
+asset-007,meta computer5,Desktop,dell,optiflex-3074,,ASDF34DF6,I7,14,Window 11 pro,wps 15,,,,,,New,Available,Second Floor 6,NA
+asset-008,meta computer6,Desktop,dell,optiflex-3075,,ASDF34DF7,I7,15,Window 11 pro,wps 16,,,,,,New,Available,Second Floor 7,NA
+asset-009,meta computer7,Desktop,dell,optiflex-3076,,ASDF34DF8,I7,16,Window 11 pro,wps 17,,,,,,New,Available,Second Floor 8,NA
+asset-010,meta computer8,Desktop,dell,optiflex-3077,,ASDF34DF9,I7,17,Window 11 pro,wps 18,,,,,,New,Available,Second Floor 9,NA
+asset-011,meta computer9,Desktop,dell,optiflex-3078,,ASDF34DF10,I7,18,Window 11 pro,wps 19,,,,,,New,Available,Second Floor 10,NA
+asset-012,meta computer10,Desktop,dell,optiflex-3079,,ASDF34DF11,I7,19,Window 11 pro,wps 20,,,,,,New,Available,Second Floor 11,NA
+asset-013,meta computer11,Desktop,dell,optiflex-3080,,ASDF34DF12,I7,20,Window 11 pro,wps 21,,,,,,New,Available,Second Floor 12,NA
+asset-014,meta computer12,Desktop,dell,optiflex-3081,,ASDF34DF13,I7,21,Window 11 pro,wps 22,,,,,,New,Available,Second Floor 13,NA
+asset-015,meta computer13,Desktop,dell,optiflex-3082,,ASDF34DF14,I7,22,Window 11 pro,wps 23,,,,,,New,Available,Second Floor 14,NA
+asset-016,meta computer14,Desktop,dell,optiflex-3083,,ASDF34DF15,I7,23,Window 11 pro,wps 24,,,,,,New,Available,Second Floor 15,NA
+asset-017,meta computer15,Desktop,dell,optiflex-3084,,ASDF34DF16,I7,24,Window 11 pro,wps 25,,,,,,New,Available,Second Floor 16,NA
+asset-018,meta computer16,Desktop,dell,optiflex-3085,,ASDF34DF17,I7,25,Window 11 pro,wps 26,,,,,,New,Available,Second Floor 17,NA
+asset-019,meta computer17,Desktop,dell,optiflex-3086,,ASDF34DF18,I7,26,Window 11 pro,wps 27,,,,,,New,Available,Second Floor 18,NA
+asset-020,meta computer18,Desktop,dell,optiflex-3087,,ASDF34DF19,I7,27,Window 11 pro,wps 28,,,,,,New,Available,Second Floor 19,NA
+asset-021,meta computer19,Desktop,dell,optiflex-3088,,ASDF34DF20,I7,28,Window 11 pro,wps 29,,,,,,New,Available,Second Floor 20,NA

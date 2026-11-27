@@ -1,0 +1,24 @@
+{% extends 'inventory/base.html' %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">BULK ENTRY</div><h1>{{ title }}</h1><p class="subheading">Upload a CSV file to add multiple {{ kind }} at once.</p></div>
+</div>
+<div class="panel p-4" style="max-width: 760px">
+  <h2 class="h5">CSV format</h2>
+  <p class="muted mb-1">Required columns: <code>{{ required_columns }}</code></p>
+  <p class="muted">Optional columns: <code>{{ optional_columns }}</code></p>
+  {% if kind == 'assets' %}
+    <p class="small muted">Category: Computer, Desktop, Laptop, Monitor, Phone, Furniture, Network, or Other. Condition: New, Good, Fair, or Damaged. Status: Available, Assigned, Damaged, Under Maintenance, or Retired. Dates use YYYY-MM-DD.</p>
+  {% else %}
+    <p class="small muted">The department column must match an existing department name. Employment status: active or inactive.</p>
+  {% endif %}
+  {% if errors %}<div class="alert alert-danger"><b>No records were added. Fix these CSV issues and upload again:</b><ul class="mb-0 mt-2">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="mt-4">
+    {% csrf_token %}
+    <label class="form-label" for="csv-file">CSV file</label>
+    <input class="form-control" id="csv-file" type="file" name="csv_file" accept=".csv,text/csv" required>
+    <div class="form-text">UTF-8 CSV, up to 10 MB and 5,000 rows. The whole file is checked before any rows are saved.</div>
+    <div class="d-flex gap-2 mt-4"><button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Import {{ kind }}</button><a class="btn btn-light" href="{% if kind == 'assets' %}{% url 'asset_list' %}{% else %}{% url 'employee_list' %}{% endif %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

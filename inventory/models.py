@@ -60,7 +60,7 @@ class Employee(models.Model):
     def __str__(self): return f"{self.name} ({self.employee_id})"
 
 class Asset(models.Model):
-    CATEGORIES = [(x,x) for x in ["Computer", "Laptop", "Monitor", "Phone", "Furniture", "Network", "Other"]]
+    CATEGORIES = [(x,x) for x in ["Computer", "Desktop", "Laptop", "Monitor", "Phone", "Furniture", "Network", "Other"]]
     CONDITIONS = [(x,x) for x in ["New", "Good", "Fair", "Damaged"]]
     STATUSES = [(x,x) for x in ["Available", "Assigned", "Damaged", "Under Maintenance", "Retired"]]
     asset_id = models.CharField(max_length=24, unique=True, blank=True)
